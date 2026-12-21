@@ -46,7 +46,7 @@ struct subsys_entry {
 
 struct qm2_devinfo {
 	u16 vendor;
-	u16 device;
+	u32 device;
 	int require_bridge;
 	int require_devfn_zero;
 	const struct subsys_entry  *subsys_list;
