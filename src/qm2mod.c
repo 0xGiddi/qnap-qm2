@@ -874,54 +874,31 @@ static int qm2_register_hwmon(struct qm2_card *card)
 }
 
 
-static int qm2_led_error_set(struct led_classdev *cdev, enum led_brightness brightness)
+static const u8 qm2_led_values[] = {
+	PIC_LED_OFF, PIC_LED_ON, PIC_LED_BLINK_SLOW, PIC_LED_BLINK_FAST
+};
+
+static int qm2_led_set(struct led_classdev *cdev, enum led_brightness brightness)
 {
-	u8 val = 1;
 	struct qm2_led *led = container_of(cdev, struct qm2_led, cdev);
 
 	if (qm2_preserve_leds && (READ_ONCE(qm2_unloading) || (cdev->flags & LED_UNREGISTERING)))
 		return 0;
 
-	if (brightness == 0) {
-		val = 1;
-	} else if (brightness == 1) {
-		val = 0;
-	} else if (brightness == 2) {
-		val = 3;
-	} 
-
-	if (!led->card->pic_client)
-		return -ENODEV;
-	return i2c_smbus_write_byte_data(led->card->pic_client, led->reg, val);
-}
-
-static int qm2_led_present_set(struct led_classdev *cdev, enum led_brightness brightness)
-{
-	u8 val = 1;
-	struct qm2_led *led = container_of(cdev, struct qm2_led, cdev);
-
-	if (qm2_preserve_leds && (READ_ONCE(qm2_unloading) || (cdev->flags & LED_UNREGISTERING)))
-		return 0;
-
-	if (brightness == 0) {
-		val = 1;
-	} else if (brightness == 1) {
-		val = 0;
-	} else if (brightness == 2) {
-		val = 3;
-	} 
+	if (brightness >= ARRAY_SIZE(qm2_led_values))
+		return -EINVAL;
 
 	if (!led->card->pic_client)
 		return -ENODEV;
 
-	return i2c_smbus_write_byte_data(led->card->pic_client, led->reg, val);
+	return i2c_smbus_write_byte_data(led->card->pic_client, led->reg, qm2_led_values[brightness]);
 }
 
 static const u8 led_present_regs[] = { 0x15, 0x14, 0x75, 0x74 };
 static const u8 led_error_regs[] = { 0x11, 0x10, 0x71, 0x70 };
 static const struct qm2_led_type qm2_led_types[] = {
-	{ "red", led_error_regs, 2, qm2_led_error_set},
-	{ "green", led_present_regs, 2, qm2_led_present_set }
+	{ "red", led_error_regs, ARRAY_SIZE(qm2_led_values) - 1, qm2_led_set },
+	{ "green", led_present_regs, ARRAY_SIZE(qm2_led_values) - 1, qm2_led_set }
 };
 #define QM2_LEDS_PER_SLOT ARRAY_SIZE(qm2_led_types)
 

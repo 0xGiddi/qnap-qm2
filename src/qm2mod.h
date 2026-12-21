@@ -29,6 +29,11 @@
 #define QM2_MAX_TEMP		4
 #define QM2_MAX_SLOTS		4
 
+#define PIC_LED_ON		0x00	/* Solid on (QNAP: present / error) */
+#define PIC_LED_OFF		0x01
+#define PIC_LED_BLINK_FAST	0x02	/* QNAP: activity (green) / locate (red) */
+#define PIC_LED_BLINK_SLOW	0x03	/* Not used by QNAP; works on PIC 0.10 and 1.13 */
+
 struct qm2_card;
 
 struct qm2_gpio_ops {

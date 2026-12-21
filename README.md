@@ -172,16 +172,18 @@ LEDs are found under `/sys/class/leds/`.
 
 **Supported brightness values:**
 
-| LED | Brightness | Effect |
-|-|-|-|
-| `red` | `0` | Off |
-| `red` | `1` | On (red) |
-| `red` | `2` | Blink (red) |
-| `green` | `0` | Off |
-| `green` | `1` | On (green) |
-| `green` | `2` | On (green) |
+| Brightness | Effect (red and green) |
+|-|-|
+| `0` | Off |
+| `1` | On |
+| `2` | Slow blink |
+| `3` | Fast blink (what QNAP uses for activity on green and locate on red) |
 
-Standard Linux LED triggers (`heartbeat`, `timer`, `oneshot`, etc.) should work with these LEDs.
+The blink rates are set by the card. If the slot's other LED is on while one blinks, the slot alternates between red and green.
+
+To blink an LED with a trigger such as `timer`, set its brightness to `1` first. Triggers that turn an LED fully on use the maximum brightness, `3`, which is the fast blink.
+
+Standard Linux LED triggers (`heartbeat`, `timer`, `oneshot`, etc.) work with these LEDs, with the note above. 
 
 ## Supported Models
 
