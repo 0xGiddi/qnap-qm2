@@ -35,7 +35,7 @@
 #include "qm2mod.h"
 
 static bool qm2_preserve_leds = true;
-module_param_named(preserve_leds, qm2_preserve_leds, bool, 0);
+module_param_named(preserve_leds, qm2_preserve_leds, bool, 0444);
 MODULE_PARM_DESC(preserve_leds, "Preserve LED states on module unload (default on)");
 
 static bool qm2_unloading;
@@ -543,10 +543,10 @@ static const struct qm2_devinfo qm2_devtable[] = {
 
 #define QM2_DEVTABLE_SIZE ARRAY_SIZE(qm2_devtable)
 
-/* These are known QM2-2P card models, if a card is not in this list, 
+/* These are known QM2-2P card models, if a card is not in this list,
    it's it will have its slots 1 and 2 swapped */
 static const char * const qm2_2p_explicit[] = { "QM2-2P10G1T", "QM2-2P10G1TA", "QM2-2P10G1TB", "QM2-2P-344", "QM2-2P-384",
-												"QM2-2P-344A", "QM2-2P-384A", "QM2-2P2G2T", "QM2-2P410G1T", "QM2-2P410G2T", 
+												"QM2-2P-344A", "QM2-2P-384A", "QM2-2P2G2T", "QM2-2P410G1T", "QM2-2P410G2T",
 												"QM2-2P-244A-A1", NULL};
 
 static void qm2_i2c_setsda(void *data, int state)
@@ -821,7 +821,7 @@ static int qm2_hwmon_read(struct device *dev, enum hwmon_sensor_types type, u32 
 		ret = i2c_smbus_read_byte_data(card->pic_client, PIC_REG_FAN_RPM);
 		if (ret < 0)
 			return ret;
-		*val = ret * 60; 
+		*val = ret * 60;
 		return 0;
 
 	case hwmon_pwm:
@@ -1035,7 +1035,7 @@ static struct qm2_card *qm2_setup_card(const struct qm2_devinfo *info, struct pc
 		ret = -ENOMEM;
 		goto err_pdev;
 	}
-	
+
 	mutex_init(&card->lock);
 
 	card->res_group = devres_open_group(&pdev->dev, NULL, GFP_KERNEL);
@@ -1170,7 +1170,7 @@ static int __init qm2mod_init(void)
 			/* Only keep the device if the PIC was found and setup succeeded,
 			   this prevents a phantom device from being added due to
 			   upstream/downstream ports sharing the same PCI ID.
-			   From what I see in the QNAPs original code, even they dont have this 
+			   From what I see in the QNAPs original code, even they dont have this
 			   filter feature! */
 			if (!IS_ERR(card)) {
 				list_add_tail(&card->list, &qm2_card_list);
