@@ -959,13 +959,13 @@ static int qm2_register_leds(struct qm2_card *card)
 
 static ssize_t model_show(struct device *dev, struct device_attribute *attr, char *buf)
 {
-	return sysfs_emit(buf, "%s\n", ((struct qm2_card *)dev_get_drvdata(dev))->model);
+	return scnprintf(buf, PAGE_SIZE, "%s\n", ((struct qm2_card *)dev_get_drvdata(dev))->model);
 }
 static DEVICE_ATTR_RO(model);
 
 static ssize_t serial_show(struct device *dev, struct device_attribute *attr, char *buf)
 {
-	return sysfs_emit(buf, "%s\n", ((struct qm2_card *)dev_get_drvdata(dev))->serial);
+	return scnprintf(buf, PAGE_SIZE, "%s\n", ((struct qm2_card *)dev_get_drvdata(dev))->serial);
 }
 static DEVICE_ATTR_RO(serial);
 
@@ -973,7 +973,7 @@ static ssize_t pic_version_show(struct device *dev, struct device_attribute *att
 {
 	struct qm2_card *card = dev_get_drvdata(dev);
 
-	return sysfs_emit(buf, "%d.%d\n", card->pic_fw_version >> 8, card->pic_fw_version & 0xFF);
+	return scnprintf(buf, PAGE_SIZE, "%d.%d\n", card->pic_fw_version >> 8, card->pic_fw_version & 0xFF);
 }
 static DEVICE_ATTR_RO(pic_version);
 
