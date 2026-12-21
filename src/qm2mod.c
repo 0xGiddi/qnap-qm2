@@ -27,6 +27,7 @@
 #include <linux/kernel.h>
 #include <linux/leds.h>
 #include <linux/module.h>
+#include <linux/mutex.h>
 #include <linux/pci.h>
 #include <linux/platform_device.h>
 #include <linux/slab.h>
@@ -586,6 +587,15 @@ static void qm2_pci_dev_put(void *data)
 	pci_dev_put(data);
 }
 
+static void qm2_detach_pic(void *data)
+{
+	struct qm2_card *card = data;
+
+	mutex_lock(&card->lock);
+	card->pic_client = NULL;
+	mutex_unlock(&card->lock);
+}
+
 static void qm2_i2c_del_adapter(void *data)
 {
 	i2c_del_adapter(data);
@@ -989,15 +999,18 @@ static ssize_t fan_default_store(struct device *dev, struct device_attribute *at
 	unsigned long val;
 	int ret;
 
-	if (!card->pic_client)
-		return -ENODEV;
-
 	ret = kstrtoul(buf, 10, &val);
 	if (ret || val != 1)
 		return -EINVAL;
 
-	/* Writing 0 to register 0x24 restores default fan control */
-	ret = i2c_smbus_write_byte_data(card->pic_client, PIC_REG_FAN_DEFAULT, 0);
+	mutex_lock(&card->lock);
+	if (card->pic_client)
+		/* Writing 0 to register 0x24 restores default fan control */
+		ret = i2c_smbus_write_byte_data(card->pic_client, PIC_REG_FAN_DEFAULT, 0);
+	else
+		ret = -ENODEV;
+	mutex_unlock(&card->lock);
+
 	return ret < 0 ? ret : count;
 }
 static DEVICE_ATTR_WO(fan_default);
@@ -1038,6 +1051,14 @@ static struct qm2_card *qm2_setup_card(const struct qm2_devinfo *info, struct pc
 		ret = -ENOMEM;
 		goto err_pdev;
 	}
+	
+	mutex_init(&card->lock);
+
+	card->res_group = devres_open_group(&pdev->dev, NULL, GFP_KERNEL);
+	if (!card->res_group) {
+		ret = -ENOMEM;
+	goto err_pdev;
+}
 
 	card->pci_dev = pci_dev_get(pci_dev);
 	card->info = info;
@@ -1098,6 +1119,10 @@ static struct qm2_card *qm2_setup_card(const struct qm2_devinfo *info, struct pc
 		goto err_pdev;
 	}
 
+	ret = devm_add_action_or_reset(&pdev->dev, qm2_detach_pic, card);
+	if (ret)
+		goto err_pdev;
+
 	/* PIC found, register the platform device and components */
 	ret = platform_device_add(pdev);
 	if (ret)
@@ -1105,17 +1130,23 @@ static struct qm2_card *qm2_setup_card(const struct qm2_devinfo *info, struct pc
 
 	ret = qm2_register_hwmon(card);
 	if (ret)
-		goto err_pdev;
+		goto err_del;
 
 	ret = qm2_register_leds(card);
 	if (ret)
-		goto err_pdev;
+		goto err_del;
+
+	devres_close_group(&pdev->dev, card->res_group);
 
 	pr_info("Attached %04x:%04x [%04x:%04x] SDA=%d SCL=%d i2c=%d", pci_dev->vendor, pci_dev->device,
 				pci_dev->subsystem_vendor, pci_dev->subsystem_device, info->sda, info->scl, card->i2c_nr);
 
 	return card;
 
+err_del:
+	devres_release_group(&pdev->dev, card->res_group);
+	platform_device_unregister(pdev);
+	return ERR_PTR(ret);
 err_pdev:
 	platform_device_put(pdev);
 	return ERR_PTR(ret);
@@ -1184,6 +1215,7 @@ static void __exit qm2mod_exit(void)
 		pdev = card->pdev;
 
 		list_del(&card->list);
+		devres_release_group(&pdev->dev, card->res_group);
 		platform_device_unregister(pdev);
 	}
 

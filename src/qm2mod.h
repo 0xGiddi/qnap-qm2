@@ -80,6 +80,8 @@ struct qm2_card {
 	bool                    swap_slots;
 
 	struct platform_device *pdev;
+	void                   *res_group;
+	struct mutex            lock;
 };
 
 struct qm2_led {
