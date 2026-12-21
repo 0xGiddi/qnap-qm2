@@ -37,6 +37,7 @@ static bool qm2_preserve_leds = true;
 module_param_named(preserve_leds, qm2_preserve_leds, bool, 0);
 MODULE_PARM_DESC(preserve_leds, "Preserve LED states on module unload (default on)");
 
+static bool qm2_unloading;
 
 static LIST_HEAD(qm2_card_list);
 static int qm2_plat_id;
@@ -878,10 +879,8 @@ static int qm2_led_error_set(struct led_classdev *cdev, enum led_brightness brig
 	u8 val = 1;
 	struct qm2_led *led = container_of(cdev, struct qm2_led, cdev);
 
-	if (cdev->flags & LED_UNREGISTERING) {
-		if (qm2_preserve_leds)
-			return 0;
-	}
+	if (qm2_preserve_leds && (READ_ONCE(qm2_unloading) || (cdev->flags & LED_UNREGISTERING)))
+		return 0;
 
 	if (brightness == 0) {
 		val = 1;
@@ -901,10 +900,8 @@ static int qm2_led_present_set(struct led_classdev *cdev, enum led_brightness br
 	u8 val = 1;
 	struct qm2_led *led = container_of(cdev, struct qm2_led, cdev);
 
-	if (cdev->flags & LED_UNREGISTERING) {
-		if (qm2_preserve_leds)
-			return 0;
-	}
+	if (qm2_preserve_leds && (READ_ONCE(qm2_unloading) || (cdev->flags & LED_UNREGISTERING)))
+		return 0;
 
 	if (brightness == 0) {
 		val = 1;
@@ -1057,8 +1054,8 @@ static struct qm2_card *qm2_setup_card(const struct qm2_devinfo *info, struct pc
 	card->res_group = devres_open_group(&pdev->dev, NULL, GFP_KERNEL);
 	if (!card->res_group) {
 		ret = -ENOMEM;
-	goto err_pdev;
-}
+		goto err_pdev;
+	}
 
 	card->pci_dev = pci_dev_get(pci_dev);
 	card->info = info;
@@ -1210,6 +1207,8 @@ static void __exit qm2mod_exit(void)
 	struct platform_device *pdev;
 
 	pr_info("Unloading module");
+
+	WRITE_ONCE(qm2_unloading, true);
 
 	list_for_each_entry_safe(card, tmp, &qm2_card_list, list) {
 		pdev = card->pdev;
