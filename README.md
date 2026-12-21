@@ -228,5 +228,11 @@ As mentioned, if your card is not listed above, it may still work if it uses one
 **Q. How do I find my adapter number (the number in `qm2-X:...`)?**\
 **A.** *Run `dmesg | grep "qm2mod.*Attached"`, the output includes `i2c=N` which gives the adapter number. Alternatively, check `cat /sys/class/i2c-adapter/i2c-N/name` for each adapter until you find one containing "qm2".* (`grep -H "qm2" /sys/class/i2c-adapter/*/name | cut -d'/' -f5 | cut -d'-' -f2` will return the adapter number)
 
+**Q. Can I use `i2cdetect` or `sensors-detect` on the QM2 bus?**\
+**A.** *The bus is visible as `/dev/i2c-N` once `i2c-dev` is loaded, but the module already drives the card's PIC (address `0x68`) on it. Don't let `sensors-detect` probe that bus, and don't write to the PIC from userspace while the module is loaded.*
+
+**Q. Why does the module touch PCIe switches that are not on a QM2 card?**\
+**A.** *QM2 cards don't carry a QNAP subsystem ID on their PCIe switch, so like QNAP's own driver, the module looks for the card's PIC behind every supported switch. On a switch that isn't a QM2 card, it drives two of the switch's GPIO pins while it checks, which is harmless unless the board uses those pins for something else (we hope not).*
+
 **Q. I need feature XYZ — can you add it?**\
 **A.** *Depends on the feature and whether it falls within the PIC's I2C command set. Create an issue with as much detail as possible (card model, what you want to control, any hardware research you've done) and we can look at it.* Example scripts, sidecars and packages may be provided later, request them so I know there is demand. I doubt there is an actual QM2 card feature that was not covered. 
