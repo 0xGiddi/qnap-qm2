@@ -19,6 +19,7 @@
  * 		 - Version 0.2 - Added QM2-4P-384 support, refactored for multiple card models support
  *   1.0 - Initial git release
  * 		   Added support for all known I2C based QM2 models (all except QM2-2S10G1TB02)
+ *   1.1 - Fixed the DKMS kernel directory variable
  *   1.2 - Fixed IDT switches other than 806e possibly not being detected
  * 		   Fixed rmmod leaving the LEDs, hwmon and I2C bus registered on 5.4,
  * 		   and a crash after a failed card setup
