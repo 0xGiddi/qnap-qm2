@@ -835,7 +835,8 @@ static int qm2_hwmon_write(struct device *dev, enum hwmon_sensor_types type, u32
 		return -ENODEV;
 
 	if (type == hwmon_pwm) {
-		val = clamp_val(val, 0, 255);
+		if (val < 0 || val > 255)
+			return -EINVAL;
 		return i2c_smbus_write_byte_data(card->pic_client, PIC_REG_FAN_SET, val);
 	}
 
