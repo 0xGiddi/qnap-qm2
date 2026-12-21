@@ -20,6 +20,7 @@
  *   1.0 - Initial git release
  * 		   Added support for all known I2C based QM2 models (all except QM2-2S10G1TB02)
  */
+#include <linux/delay.h>
 #include <linux/hwmon.h>
 #include <linux/i2c.h>
 #include <linux/i2c-algo-bit.h>
@@ -727,6 +728,14 @@ static int qm2_read_eeprom_page(struct i2c_client *client, u8 reg_a, u8 reg_b, c
 	return len;
 }
 
+static int qm2_pic_write(struct i2c_client *client, u8 reg, u8 val)
+{
+	int ret = i2c_smbus_write_byte_data(client, reg, val);
+
+	usleep_range(1000, 1500);
+	return ret;
+}
+
 static int qm2_probe_pic(struct qm2_card *card)
 {
 	u8 probe_buf[8];
@@ -837,7 +846,7 @@ static int qm2_hwmon_write(struct device *dev, enum hwmon_sensor_types type, u32
 	if (type == hwmon_pwm) {
 		if (val < 0 || val > 255)
 			return -EINVAL;
-		return i2c_smbus_write_byte_data(card->pic_client, PIC_REG_FAN_SET, val);
+		return qm2_pic_write(card->pic_client, PIC_REG_FAN_SET, val);
 	}
 
 	return -EOPNOTSUPP;
@@ -892,7 +901,7 @@ static int qm2_led_set(struct led_classdev *cdev, enum led_brightness brightness
 	if (!led->card->pic_client)
 		return -ENODEV;
 
-	return i2c_smbus_write_byte_data(led->card->pic_client, led->reg, qm2_led_values[brightness]);
+	return qm2_pic_write(led->card->pic_client, led->reg, qm2_led_values[brightness]);
 }
 
 static const u8 led_present_regs[] = { 0x15, 0x14, 0x75, 0x74 };
@@ -981,7 +990,7 @@ static ssize_t fan_default_store(struct device *dev, struct device_attribute *at
 	mutex_lock(&card->lock);
 	if (card->pic_client)
 		/* Writing 0 to register 0x24 restores default fan control */
-		ret = i2c_smbus_write_byte_data(card->pic_client, PIC_REG_FAN_DEFAULT, 0);
+		ret = qm2_pic_write(card->pic_client, PIC_REG_FAN_DEFAULT, 0);
 	else
 		ret = -ENODEV;
 	mutex_unlock(&card->lock);
