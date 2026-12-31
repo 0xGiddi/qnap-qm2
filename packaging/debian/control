@@ -1,0 +1,18 @@
+Source: qm2mod-dkms
+Section: kernel
+Priority: optional
+Maintainer: 0xGiddi <8606496+0xGiddi@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), dh-sequence-dkms
+Standards-Version: 4.7.2
+Homepage: https://github.com/0xGiddi/qnap-qm2
+Rules-Requires-Root: no
+
+Package: qm2mod-dkms
+Architecture: all
+Depends: ${misc:Depends}
+Description: QNAP QM2 expansion card driver (DKMS)
+ Linux driver for QNAP QM2 expansion cards: card information, fan speed
+ and PWM, temperatures and slot LEDs.
+ .
+ DKMS builds the module for each installed kernel. It needs the
+ matching kernel headers.
