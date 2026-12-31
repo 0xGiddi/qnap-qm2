@@ -56,6 +56,17 @@ Before installing, check the *Supported Models* table to confirm your card is co
 4. Verify the installation: `dkms status`
 5. Load the module: `sudo modprobe qm2mod`
 
+### Installing the Debian / Ubuntu package
+Each release has a `qm2mod-dkms` `.deb` that installs the module with DKMS, tested on Debian 12 and 13 and Ubuntu 22.04, 24.04 and 26.04.
+
+1. Install the headers for your kernel (`linux-headers-amd64` on Debian, `linux-headers-generic` on Ubuntu, `proxmox-headers-$(uname -r)` on a Proxmox kernel)
+2. Download `qm2mod-dkms_<version>-1_all.deb` from the [releases page](https://github.com/0xGiddi/qnap-qm2/releases/latest)
+3. Install it with `apt install ./qm2mod-dkms_<version>-1_all.deb`; DKMS builds the module for each installed kernel
+4. Verify the installation: `dkms status`
+5. Load the module: `sudo modprobe qm2mod`
+
+To remove it, use `apt remove qm2mod-dkms`. To build the package yourself, run `packaging/debian/build.sh` (needs `build-essential`, `debhelper` and `dh-dkms`); the `.deb` is written to `dist/`. The version comes from `PACKAGE_VERSION` in `dkms.conf`.
+
 ### Installing on TrueNAS Scale
 
 > **❗ Important:** Updates to the TrueNAS OS will overwrite any changes made during installation, requiring the process to be repeated.

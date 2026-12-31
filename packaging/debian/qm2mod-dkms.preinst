@@ -1,0 +1,26 @@
+#!/bin/sh
+set -e
+
+# The README installs with "make install" (dkms install .), which
+# registers the module outside dpkg. Drop such registrations so this
+# package owns the module. The source folder is moved to /var/backups,
+# not deleted, so local changes (dkms.conf, card configs) are kept.
+backup=/var/backups/qm2mod
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+    if command -v dkms >/dev/null 2>&1; then
+        for dir in /usr/src/qm2mod-*; do
+            [ -d "$dir" ] || continue
+            dpkg-query -S "$dir" >/dev/null 2>&1 && continue
+            version=${dir#/usr/src/qm2mod-}
+            [ -n "$(dkms status -m qm2mod -v "$version")" ] || continue
+            echo "Removing hand-installed qm2mod $version from DKMS"
+            dkms remove -m qm2mod -v "$version" --all || true
+            mkdir -p "$backup"
+            dest="$backup/qm2mod-$version.$(date +%Y%m%d%H%M%S)"
+            mv "$dir" "$dest"
+            echo "Moved its source folder to $dest"
+        done
+    fi
+fi
+
+#DEBHELPER#
