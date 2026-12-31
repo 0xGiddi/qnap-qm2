@@ -2,6 +2,7 @@
   - [Supported Features](#supported-features)
 - [Installation Instructions](#installation-instructions)
   - [Install using DKMS](#install-using-dkms)
+  - [Installing the Debian / Ubuntu package](#installing-the-debian--ubuntu-package)
   - [Installing on TrueNAS Scale](#installing-on-truenas-scale)
     - [Compiling using Nader Eloshaiker's Docker container](#compiling-using-nader-eloshaikers-docker-container)
     - [Install Procedure](#install-procedure)
